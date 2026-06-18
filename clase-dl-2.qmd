@@ -1,0 +1,889 @@
+---
+format:
+  revealjs:
+    auto-stretch: false
+    margin: 0
+    slide-number: true
+    scrollable: true
+    preview-links: auto
+    page-layout: custom
+    logo: imagenes/logo_portada2.png
+    css: ine_quarto_styles.css
+
+jupyter: curso-cd-ia
+code-annotations: hover
+---
+
+```{python}
+#| echo: false
+#| output: false
+import numpy as np
+import pandas as pd
+import matplotlib
+import matplotlib.pyplot as plt
+import warnings
+warnings.filterwarnings('ignore')
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from matplotlib.patches import Circle, FancyBboxPatch
+
+torch.manual_seed(42)
+np.random.seed(42)
+
+matplotlib.rcParams['figure.dpi'] = 120
+
+# Paleta compartida para los diagramas generados con matplotlib
+AZUL, NARANJA, VERDE, ROJO = "#1381B0", "#FF961C", "#2CA02C", "#D62728"
+```
+
+#
+
+[<img src="imagenes/logo_portada2.png" width="20%"/>]{.center-justified}
+
+[**Arquitecturas para secuencias**]{.big-par .center-justified}
+
+[**Área de Ciencia de Datos**]{.big-par .center-justified}
+
+[**Unidad de Gobierno de Datos**]{.big-par .center-justified}
+
+
+[**Junio 2026**]{.big-par .center-justified}
+
+
+
+
+
+## Temario de hoy
+
+::: {.medium-par .incremental}
+El objetivo de esta clase es construir una **intuición sólida sobre redes neuronales**, desde la neurona individual hasta arquitecturas para secuencias.
+
+
+1. Embeddings
+2. RNN
+3. LSTM/GRU
+:::
+
+
+# Arquitecturas para secuencias
+
+## El problema del orden
+
+::: {.incremental .medium-par}
+-   BoW y TF-IDF tratan al texto como una **bolsa sin orden**.
+-   Pero el orden importa: *"ella no es feliz"* ≠ *"no, ella es feliz"*.
+-   Un MLP clásico recibe un vector de tamaño fijo; no puede procesar secuencias de largo variable de manera natural.
+:::
+
+::: {.fragment .concepto-box}
+**Idea**: procesar el texto **token por token**, manteniendo un **estado interno** que acumule información de lo visto hasta ahora.
+:::
+
+## ¿Qué es un *embedding*?
+
+::: {.incremental .medium-par}
+
+-   Cuando queremos armar un clasificador, en la práctica, una red neuronal aprende, capa a capa, a **transformar** los datos hasta llegar a una representación de los datos donde separar las clases es lo  más sencillo posible (son **linealmente separables**).
+
+-   La **última capa oculta** entrega justamente esa representación: la capa de salida es apenas un **clasificador lineal** aplicado sobre ella.
+:::
+
+::: {.fragment .concepto-box}
+Un **embedding** es esa representación densa aprendida: un vector que ubica cada entrada en un espacio donde las clases quedan **organizadas y fáciles de separar**.
+:::
+
+::: {.fragment .small-par}
+Ojo: la misma idea aplica a **dos niveles de granularidad**:
+
+-   **A nivel de token**: cada palabra → un vector denso (lo aprende la capa de **entrada**, `nn.Embedding`).
+-   **A nivel del input completo**: toda la secuencia (una línea de diálogo de Los Simpsons / una glosa de CIUO) → un vector denso (lo entrega la **última capa oculta**; lo veremos como el estado final de la RNN).
+:::
+
+## El embedding reorganiza el espacio
+
+```{python}
+#| echo: false
+#| fig-align: center
+# Dos "lunas" entrelazadas: no separables por una recta en el espacio de entrada
+rng = np.random.default_rng(0)
+n = 120
+t = np.linspace(0, np.pi, n)
+luna_a = np.c_[np.cos(t), np.sin(t)] + rng.normal(0, 0.08, (n, 2))
+luna_b = np.c_[1 - np.cos(t), 0.5 - np.sin(t)] + rng.normal(0, 0.08, (n, 2))
+
+# "Después": la última capa oculta lleva cada clase a su propio cúmulo, separable
+post_a = np.array([-1.6, 0.0]) + rng.normal(0, 0.35, (n, 2))
+post_b = np.array([1.6, 0.0]) + rng.normal(0, 0.35, (n, 2))
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 3.6))
+for ax, (a, b), titulo in [(ax1, (luna_a, luna_b), "Espacio de entrada"),
+                           (ax2, (post_a, post_b), "Última capa oculta (embedding)")]:
+    ax.scatter(a[:, 0], a[:, 1], color=AZUL, s=18, alpha=0.8)
+    ax.scatter(b[:, 0], b[:, 1], color=NARANJA, s=18, alpha=0.8)
+    ax.set_title(titulo, fontsize=11); ax.set_xticks([]); ax.set_yticks([])
+ax2.axvline(0, color=ROJO, ls="--", lw=2)  # la capa de salida = una recta
+plt.tight_layout(); plt.show()
+```
+
+::: {.fragment .small-par}
+Las mismas clases que estaban entrelazadas a la izquierda quedan separables por una **recta** a la derecha: la red aprendió una representación que le facilita el trabajo a la capa de salida.
+:::
+
+## Tokenización: de texto a IDs
+
+::: {.incremental .medium-par}
+-   La red no recibe texto, sino **números**: primero hay que convertir cada frase en una secuencia de enteros.
+
+-   **Tokenizar**: partir el texto en unidades (*tokens*): palabras, sub-palabras (más común) o caracteres (menos común).
+
+-   **Vocabulario**: a cada token distinto se le asigna un **ID** entero fijo. Ese ID es cómo identificamos la palabra de aquí en adelante.
+:::
+
+::: {.fragment .concepto-box}
+texto → tokens → **IDs** → embeddings. El ID es solo una **etiqueta** sin significado propio; el significado lo aporta el embedding asociado a ese ID.
+:::
+
+## Construir el vocabulario
+
+```{python}
+#| echo: true
+corpus = ["el gato duerme", "el perro corre", "el gato corre"]
+
+# 1. Tokenizamos (split simple por espacios) y reunimos los tokens únicos
+tokens_unicos = sorted({tok for frase in corpus for tok in frase.split()})
+
+# 2. Asignamos un ID entero a cada token  (reservamos el 0 para "padding")
+vocab = {tok: i + 1 for i, tok in enumerate(tokens_unicos)}
+print("Vocabulario:", vocab)
+
+# 3. Codificamos una frase como secuencia de IDs
+frase = "el gato corre"
+ids = [vocab[t] for t in frase.split()]
+print(frase, "->", ids)
+```
+
+::: {.fragment .small-par}
+Estos IDs son **exactamente** lo que entra a `nn.Embedding`. En la práctica se añade un token `<unk>` para palabras fuera del vocabulario y `<pad>` (ID 0) para igualar el largo de las secuencias.
+:::
+
+## Embeddings de token
+
+##### Del one-hot a vectores densos
+
+:::: columns
+
+
+::: column
+
+::: {.incremental .small-par}
+-   Como hemos hablado, representar cada palabra como un vector one-hot de tamaño *vocab* es ineficiente y pierde relaciones entre palabras.
+
+-   Los **embeddings** son vectores densos de baja dimensión (50–300) que se aprenden junto con la red.
+
+-   Palabras con usos similares terminan con vectores cercanos en ese espacio.
+:::
+
+:::
+
+::: column
+
+```{python}
+#| echo: false
+#| fig-align: center
+rng = np.random.default_rng(3)
+grupos = [(["rey", "reina", "príncipe", "princesa"], (-3, 2), AZUL),
+          (["perro", "gato", "caballo", "vaca"], (3, 2), NARANJA),
+          (["lunes", "martes", "miércoles", "jueves"], (0, -3), VERDE)]
+
+fig, ax = plt.subplots(figsize=(4.5, 3.0))
+for palabras, (cx, cy), c in grupos:
+    pts = np.array([cx, cy]) + rng.normal(0, 0.7, (len(palabras), 2))
+    ax.scatter(pts[:, 0], pts[:, 1], color=c, s=60, zorder=3, edgecolor="white")
+    for (px, py), w in zip(pts, palabras):
+        ax.annotate(w, (px, py), fontsize=10, xytext=(4, 4), textcoords="offset points")
+ax.set_title("Embeddings: palabras de uso similar quedan cerca")
+ax.set_xlabel("dim 1"); ax.set_ylabel("dim 2"); ax.set_xticks([]); ax.set_yticks([])
+plt.tight_layout(); plt.show()
+```
+
+:::
+
+::::
+
+
+
+::: {.fragment .callout-caution .small-callout}
+
+## Ojo
+
+El gráfico es una proyección 2D (t-SNE / UMAP) de los embeddings, que son vectores de 50–300 dimensiones. La red **aprende** esta geometría sola, sin que le digamos qué palabras se parecen.
+:::
+
+## Embeddings de token en PyTorch
+
+:::: columns
+
+
+::: {.column width=60%}
+
+::: {.small-par}
+`nn.Embedding` es una **tabla de búsqueda** entrenable en la **entrada** de la red: convierte cada índice de token en su vector denso.
+:::
+
+```{python}
+#| echo: true
+vocab_size = 10_000
+embed_dim = 64
+emb = nn.Embedding(vocab_size, embed_dim)
+
+# Un batch de 3 secuencias de 5 tokens. Aquí los simulamos al azar,
+# pero en un caso real serían los IDs que salen del vocabulario.
+tokens = torch.randint(0, vocab_size, (3, 5))
+vectores = emb(tokens)
+
+print("Tokens:\n", tokens)
+print("Shape tokens:   ", tokens.shape,    "(batch=3, seq_len=5)")
+print("Shape vectores: ", vectores.shape, "(batch=3, seq_len=5, embed_dim=64)")
+```
+
+::: {.fragment .small-par}
+Esto da **un vector por token**. El embedding del **input completo** (toda la secuencia → un solo vector) lo construirá la red más adelante: será el **último estado oculto** de la RNN.
+:::
+
+
+
+:::
+
+::: column
+
+<!-- Imagen pre-generada con imagenes/_gen_tensor_3x5x64.py
+     (se exporta como PNG porque el backend inline de Quarto recorta el texto 3D). -->
+![](imagenes/tensor_3x5x64.png){fig-align="center" width="100%"}
+
+
+::: {.fragment .small-par}
+Cada **lámina** es una secuencia del batch; cada **fila** es un token, y a lo largo de la profundidad viven sus **64** dimensiones de embedding. Esa es la forma `(batch, seq_len, embed_dim)` que recibirá la RNN.
+:::
+
+::: {.fragment .small-par}
+También se pueden usar embeddings **pre-entrenados** (word2vec, GloVe, fastText) y congelarlos o afinarlos durante el entrenamiento.
+:::
+
+
+:::
+
+
+
+::::
+
+
+
+# RNN
+
+## Redes recurrentes: la idea
+
+::: {.small-par}
+Una **RNN** procesa la secuencia token a token, manteniendo un **estado oculto** $h_t$ que se actualiza en cada paso:
+:::
+
+$$h_t = f(W_h \, h_{t-1} + W_x \, x_t + b)$$
+
+::: {.small-par}
+donde $x_t$ es el embedding del token en la posición $t$, y $h_{t-1}$ es el estado tras procesar los tokens anteriores.
+:::
+
+![](imagenes/RNN-unrolled.png)
+
+::: {.fragment .small-par}
+Es **una sola** celda (mismos pesos) aplicada repetidamente; el estado $h_t$ es el hilo que transporta la memoria de un paso al siguiente.
+:::
+
+## RNN en PyTorch
+
+:::: columns
+
+::: {.column width=70%} 
+
+```{python}
+#| echo: true
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+# ---- la celda + rnn de antes ----
+class RNNCell(nn.Module):
+    def __init__(self, in_dim, hidden_dim):
+        super().__init__()
+        self.proj = nn.Linear(in_dim + hidden_dim, hidden_dim)
+    def forward(self, x_t, h_prev):
+        return torch.tanh(self.proj(torch.cat([x_t, h_prev], dim=-1)))
+
+class RNN(nn.Module):
+    def __init__(self, in_dim, hidden_dim):
+        super().__init__()
+        self.hidden_dim = hidden_dim
+        self.cell = RNNCell(in_dim, hidden_dim)
+    def forward(self, x):                              # x: (B, T, dim_entrada)
+        h = x.new_zeros(x.size(0), self.hidden_dim)
+        outputs = []
+        for t in range(x.size(1)):
+            h = self.cell(x[:, t], h)
+            outputs.append(h)
+        return torch.stack(outputs, dim=1), h          # (B, T, H), (B, H)  — (lote, tiempo, oculto)
+
+torch.manual_seed(0)
+
+# ---- datos: 4 textos, todos de exactamente 3 palabras (el batch es rectangular) ----
+texts  = ["yo amo esto", "esto es genial", "yo odio esto", "esto está mal"]
+labels = torch.tensor([1, 1, 0, 0])                    # 1 = positivo, 0 = negativo
+
+# ---- vocabulario + codificación entera ----
+vocab = {w: i for i, w in enumerate(sorted({w for t in texts for w in t.split()}))}
+print("vocab:", vocab)
+ids = torch.tensor([[vocab[w] for w in t.split()] for t in texts])
+print("ids shape:", ids.shape)                         # (4, 3) — (textos, palabras)
+print(ids)
+
+# ---- embed: ids de tokens -> vectores de características por paso ----
+embed = nn.Embedding(num_embeddings=len(vocab), embedding_dim=8)
+x = embed(ids)
+print("x shape:", x.shape)                             # (4, 3, 8) == (B, T, dim_entrada)
+
+# ---- ejecutar la RNN ----
+rnn = RNN(in_dim=8, hidden_dim=16)
+states, h_final = rnn(x)
+
+print("states shape:", states.shape)                   # (4, 3, 16) — (lote, tiempo, oculto)
+print("h_final shape:", h_final.shape)                  # (4, 16) — (lote, oculto)
+print("h_final == states[:, -1]:", torch.allclose(h_final, states[:, -1]))
+
+# ---- cabeza many-to-one: clasificar desde el estado final ----
+classifier = nn.Linear(16, 2)
+logits = classifier(h_final)
+print("logits shape:", logits.shape)                   # (4, 2) — (lote, clases)
+loss = F.cross_entropy(logits, labels)
+print("initial loss:", round(loss.item(), 4))
+print("initial preds:", logits.argmax(-1).tolist(), "labels:", labels.tolist())
+
+# ---- opcional: bucle de entrenamiento pequeño, sobreajustar los 4 ejemplos ----
+params = list(embed.parameters()) + list(rnn.parameters()) + list(classifier.parameters())
+opt = torch.optim.Adam(params, lr=0.05)
+for step in range(150):
+    _, h_final = rnn(embed(ids))
+    loss = F.cross_entropy(classifier(h_final), labels)
+    opt.zero_grad(); loss.backward(); opt.step()
+
+with torch.no_grad():
+    _, h_final = rnn(embed(ids))
+    final_preds = classifier(h_final).argmax(-1).tolist()
+print("final loss:", round(loss.item(), 4))
+print("final preds:", final_preds, "labels:", labels.tolist())
+
+```
+:::
+
+::: column
+
+::: {.fragment .small-par}
+Para clasificación de una secuencia completa (p. ej., qué personaje la dijo), se suele usar **el último estado oculto** como representación de toda la frase y pasarlo a una capa lineal de salida. Ese estado es el **embedding del input completo** que mencionamos antes: la última capa oculta sobre la que opera el clasificador lineal.
+:::
+
+:::
+
+::::
+
+## Many-to-one vs. many-to-many
+
+::: {.incremental .medium-par}
+-   En el ejemplo anterior usamos solo el **último estado oculto** ($h_T$) para clasificar toda la frase: **many-to-one** (una secuencia completa → una sola etiqueta).
+-   Pero la RNN entrega un estado oculto en **cada paso** (`states`, de shape `(B, T, H)`). Nada impide usar **todos** esos estados en lugar de solo el último.
+-   Eso abre la puerta a tareas **many-to-many**: una etiqueta **por cada token** de la entrada, no una sola para toda la frase.
+:::
+
+::: {.fragment .concepto-box}
+Ejemplo clásico: **NER** (reconocimiento de entidades nombradas). A cada palabra de la frase se le asigna una etiqueta: `PER`, `LOC`, `ORG`, `O` (ninguna entidad).
+
+*"Hola, soy **Lisa** *y vivo en* **Springfield**"* → `O O PER O O O LOC`
+:::
+
+## NER con una RNN
+
+```{python}
+#| echo: true
+class EtiquetadorRNN(nn.Module):
+    def __init__(self, vocab_size, embed_dim=32, hidden=64, n_tags=3):
+        super().__init__()
+        self.emb = nn.Embedding(vocab_size, embed_dim, padding_idx=0)
+        self.rnn = nn.RNN(embed_dim, hidden, batch_first=True)
+        self.fc = nn.Linear(hidden, n_tags)         # misma capa para CADA paso
+
+    def forward(self, tokens):
+        x = self.emb(tokens)            # (B, T, embed_dim)
+        states, _ = self.rnn(x)         # (B, T, hidden)  <- usamos TODOS los estados
+        return self.fc(states)          # (B, T, n_tags)  <- una etiqueta por token
+
+model = EtiquetadorRNN(vocab_size=10_000)
+dummy = torch.randint(0, 10_000, (4, 6))     # 4 frases de 6 tokens
+print("Entrada:", dummy)
+print("Salida:", model(dummy).shape, "(batch=4, seq_len=6, n_tags=3)")
+```
+
+::: {.fragment .small-par}
+La diferencia con el clasificador de antes está en **qué se le pasa a la capa lineal**: ahí era `h_n` (un solo vector); aquí es `states` completo (un vector por paso). La misma `nn.Linear` se aplica de forma independiente en cada posición temporal.
+:::
+
+::: {.fragment .small-par}
+La misma idea (una salida por paso, en vez de una sola al final) también aplica a **POS tagging** y a modelos de lenguaje que predicen el siguiente token.
+:::
+
+## RNN bidireccionales
+
+::: {.incremental .medium-par}
+-   La RNN que vimos lee la frase **de izquierda a derecha**: al etiquetar una palabra solo conoce el **contexto previo**.
+-   Pero para NER el contexto **posterior** también ayuda: en *"Me llamo **Homero Simpson**"* la palabra que viene después (*"Simpson"*) y las anteriores ayudan a decidir si es apellido o un nombre.
+-   Una **RNN bidireccional** corre **dos** RNN: una hacia adelante (→) y otra hacia atrás (←), y **concatena** ambos estados en cada posición.
+-   Así, la etiqueta de cada token se decide mirando **toda la frase**, no solo lo que vino antes.
+:::
+
+::: {.fragment .concepto-box}
+En PyTorch es un solo parámetro: `nn.RNN(..., bidirectional=True)`. El estado oculto de salida pasa a tener tamaño `2 * hidden` (un tramo por dirección), así que la capa lineal final debe ajustarse a ese tamaño.
+:::
+
+```{python}
+#| echo: true
+rnn_bi = nn.RNN(input_size=32, hidden_size=64, batch_first=True, bidirectional=True)
+out, _ = rnn_bi(torch.randn(4, 6, 32))
+print("out:", out.shape, "(batch=4, seq_len=6, 2*hidden=128)")   # 64 hacia adelante + 64 hacia atrás
+```
+
+::: {.fragment .small-par}
+Ojo: solo sirve cuando se tiene la **frase completa** de antemano (etiquetado, clasificación). Para generar texto token a token **no** se puede, porque ahí el futuro aún no existe.
+:::
+
+## Limitación: vanishing gradient
+
+::: {.incremental .small-par}
+-   **Recordemos**: para aprender, la red ajusta sus pesos según el gradiente, y backpropagation lo calcula **multiplicando derivadas** capa por capa (regla de la cadena), de la salida hacia atrás.
+
+-   En una RNN, cada paso de tiempo actúa como una **capa más**: una frase de 30 palabras es como una red de 30 capas de profundidad. Para corregir lo que pasó al inicio, hay que multiplicar **muchas** derivadas en cadena.
+:::
+
+::: {.fragment .concepto-box}
+Multiplicar muchos números entre $0$ y $1$ da un resultado **diminuto** ($0.5^{20} \approx 0.000001$); multiplicar muchos $> 1$ da un resultado **enorme**.
+:::
+
+::: {.incremental .small-par}
+-   Si los factores son **< 1**, el gradiente se **desvanece** (*vanishing*) → las primeras palabras casi no reciben señal de aprendizaje.
+
+-   Si son **> 1**, el gradiente **explota** (*exploding*) → el entrenamiento se vuelve inestable.
+
+-   Consecuencia: la RNN "vainilla" tiene **memoria corta**; le cuesta conectar información separada por muchos tokens (p. ej. el sujeto al inicio de una frase larga con su verbo al final).
+:::
+
+::: {.fragment .medium-par}
+Esto motivó el desarrollo de arquitecturas con **gates**, capaces de transportar información a través de muchos pasos sin que la señal se degrade: **LSTM** y **GRU**.
+:::
+
+# LSTM y GRU
+
+## LSTM: Long Short-Term Memory
+
+:::: columns
+
+
+::: column
+
+::: {.incremental .small-par}
+-   Extiende la RNN con un **estado de celda** adicional y tres **compuertas** (gates) aprendidas:
+
+    -   **Forget gate**: qué parte del estado anterior olvidar.
+    -   **Input gate**: qué información nueva incorporar.
+    -   **Output gate**: qué parte del estado exponer como salida.
+
+-   Las gates permiten que la red aprenda a **mantener información por muchos pasos** sin degradarla.
+:::
+
+:::
+
+
+
+
+
+::: column
+![](imagenes/lstm.png)
+
+:::
+
+::::
+
+
+::: {.callout-note .small-callout .fragment}
+
+## ¿Por qué "puertas" ?
+
+Las capas tienen activación sigmoide (por eso $\sigma$), que es la activación de una función logística.
+Una sigmoide tiene valores entre 0 y 1 y es muy práctica en este caso, porque sirve precisamente para
+discriminar qué se queda (valor cercano a 1) y qué se va (valor cercano a 0).
+
+:::
+
+## LSTM en PyTorch
+
+```{python}
+#| echo: true
+lstm = nn.LSTM(input_size=64, hidden_size=32, batch_first=True)
+
+# Dos ejemplos,5 tokens por ejemplo, embeddings de dimensión 64
+x = torch.randn(2, 5, 64)
+out, (h_n, c_n) = lstm(x)
+
+print("out:", out.shape, "(todos los estados ocultos)")
+print("h_n:", h_n.shape, "(último hidden state)")
+print("c_n:", c_n.shape, "(último cell state)")
+```
+
+::: {.fragment .medium-par}
+La API es casi idéntica a `nn.RNN`, pero LSTM mantiene dos estados (hidden + cell). En la práctica, casi siempre preferida a la RNN vanilla.
+:::
+
+::: {.callout-important .small-callout .fragment}
+
+## Ojo
+
+El _estado de celda_ $C_t$ tiene información de largo plazo acumulada desde la secuencia, mientras que
+el _estado escondido_ $h_t$ es una vista filtrada de esa memoria que tiene la información más relevante
+en $t$.
+
+
+:::
+
+
+## GRU: versión más liviana
+
+::: {.medium-par}
+La **GRU** (Gated Recurrent Unit) simplifica la LSTM: combina forget + input en una sola **update gate** y elimina el cell state separado.
+:::
+
+
+![](imagenes/gru.png)
+
+
+```{python}
+#| echo: true
+gru = nn.GRU(input_size=64, hidden_size=32, batch_first=True)
+
+out, h_n = gru(torch.randn(2, 5, 64))
+print("out:", out.shape, " h_n:", h_n.shape)
+```
+
+
+## Comparación LSTM vs GRU
+
+::: {.medium-par}
+| | LSTM | GRU |
+|---|---|---|
+| **Parámetros** | Más (3 gates + cell state) | Menos (2 gates) |
+| **Velocidad** | Más lenta | Más rápida |
+| **Capacidad** | Mayor para secuencias muy largas | Similar en la mayoría de casos prácticos |
+| **Cuándo usar** | Secuencias largas o problemas complejos | Buen default; entrenamiento más rápido |
+:::
+
+## Clasificador de secuencias end-to-end
+
+```{python}
+#| echo: true
+class ClasificadorLSTM(nn.Module):
+    def __init__(self, vocab_size, embed_dim=64, hidden=128, n_clases=3):
+        super().__init__()
+        self.emb = nn.Embedding(vocab_size, embed_dim, padding_idx=0)
+        self.lstm = nn.LSTM(embed_dim, hidden, batch_first=True) # Podemos usar nn.GRU en vez
+        self.drop = nn.Dropout(0.3)
+        self.fc = nn.Linear(hidden, n_clases)
+
+    def forward(self, tokens):
+        x = self.emb(tokens)               # (batch, seq, embed_dim)
+        _, (h_n, _) = self.lstm(x)         # h_n: (1, batch, hidden)
+        h = self.drop(h_n.squeeze(0))      # (batch, hidden)
+        return self.fc(h)                  # logits (batch, n_clases)
+
+# Verificamos con datos dummy
+model = ClasificadorLSTM(vocab_size=10_000)
+dummy_tokens = torch.randint(0, 10_000, (4, 12))   # 4 frases de 12 tokens
+print("Salida:", model(dummy_tokens).shape, "(batch=4, n_clases=3)")
+```
+
+## Entrenamiento del LSTM (solo código)
+
+```{python}
+#| echo: true
+#| eval: false
+from torch.utils.data import DataLoader
+
+model = ClasificadorLSTM(vocab_size=VOCAB_SIZE)
+opt = torch.optim.Adam(model.parameters(), lr=1e-3)
+loss_fn = nn.CrossEntropyLoss()
+
+best_val, paciencia, sin_mejora = float("inf"), 3, 0
+for epoch in range(30):
+    model.train()
+    for tokens, y in train_loader:
+        opt.zero_grad()
+        loss = loss_fn(model(tokens), y)
+        loss.backward()
+        opt.step()
+
+    val_loss = evaluar(model, val_loader, loss_fn)
+    if val_loss < best_val:
+        best_val, sin_mejora = val_loss, 0
+        torch.save(model.state_dict(), "best.pt")
+    else:
+        sin_mejora += 1
+        if sin_mejora >= paciencia:
+            print(f"Early stopping en epoch {epoch}")
+            break
+```
+
+::: {.fragment .nota-box}
+Este bloque no se ejecuta en el render — solo muestra el esqueleto de un entrenamiento con **early stopping** y **checkpointing** del mejor modelo.
+:::
+
+
+## Un modelo en la práctica
+
+
+````{python}
+#| echo: true
+#| eval: false
+class CompleteTextClassifier(nn.Module):
+    def __init__(
+        self,
+        vocab_size: int,
+        embedding_dim: int,
+        num_classes: int,
+        gru_hidden_size: int = 150,
+        embedding_matrix: torch.Tensor | None = None,
+        embedding_trainable: bool = True,
+    ):
+        super().__init__()
+
+        # Save dimensions for derived calculations
+        self.gru_hidden_size = gru_hidden_size
+
+        # Embedding layer
+        self.embedding = nn.Embedding(
+            num_embeddings=vocab_size, embedding_dim=embedding_dim, padding_idx=0
+        )
+
+        # Copiamos los pesos del embedding preentrenado si se proporciona y configuramos su entrenamiento
+        if embedding_matrix is not None:
+            self.embedding.weight.data.copy_(embedding_matrix)
+            if not embedding_trainable:
+                self.embedding.weight.requires_grad = False
+
+        # Spatial Dropout de dimensiones del embedding
+        self.spatial_dropout = nn.Dropout1d(p=0.2)
+
+        # GRU layer
+        self.gru = nn.GRU(
+            input_size=embedding_dim, hidden_size=self.gru_hidden_size, batch_first=True
+        )
+
+        # Capas densas con batch normalization
+        self.dense1 = nn.Linear(self.gru_hidden_size * 2, embedding_dim)
+        self.batch_norm1 = nn.BatchNorm1d(embedding_dim)
+        self.dropout = nn.Dropout(p=0.2)
+        self.dense2 = nn.Linear(embedding_dim, num_classes)
+
+        self.relu = nn.ReLU()
+        # Inicializar pesos
+        self.init_weights()
+
+    def init_weights(self):
+        for name, param in self.named_parameters():
+            if "embedding" not in name:  # Salta capa embedding 
+                if "weight" in name:
+                    if len(param.shape) >= 2:
+                        # Inicialización de Xavier para matrices de pesos (2D o más)
+                        nn.init.xavier_uniform_(param)
+                    else:
+                        # Inicializar pesos 1D con distribución uniforme
+                        nn.init.uniform_(param, -0.1, 0.1)
+                elif "bias" in name:
+                    # Inicializar biases con ceros
+                    nn.init.zeros_(param)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # Embedding and spatial dropout
+
+        x = x.to(self.embedding.weight.device)
+
+        x = self.embedding(x)
+
+        if len(x.shape) == 2:
+            x = x.unsqueeze(0)  # Add batch dimension
+
+        x = x.permute(0, 2, 1)
+        x = self.spatial_dropout(x)
+        x = x.permute(0, 2, 1)
+
+        # GRU layer
+        gru_out, _ = self.gru(x)
+
+        # Pooling
+        max_pool = torch.max(gru_out, dim=1)[0]
+        avg_pool = torch.mean(gru_out, dim=1)
+
+        # Concatenate pooling outputs
+        concatenated = torch.cat((max_pool, avg_pool), dim=1)
+
+        # Dense layers with batch normalization
+        x = self.dense1(concatenated)
+        x = self.batch_norm1(x)
+        x = self.relu(x)
+        x = self.dropout(x)
+        x = self.dense2(x)
+
+        return x
+
+
+
+```
+
+
+## Para profundizar
+
+::: {.medium-par}
+Estos diagramas siguen el excelente post de Christopher Olah, **lectura muy recomendada** para fijar la intuición:
+
+[*Understanding LSTM Networks* — colah.github.io](https://colah.github.io/posts/2015-08-Understanding-LSTMs/)
+:::
+
+
+#
+
+[<img src="imagenes/logo_portada2.png" width="20%"/>]{.center-justified}
+
+[**Introducción a Deep Learning**]{.big-par .center-justified}
+
+[**Área de Ciencia de Datos**]{.big-par .center-justified}
+
+[**Unidad de Gobierno de Datos**]{.big-par .center-justified}
+
+
+[**Junio 2026**]{.big-par .center-justified}
+
+
+
+# Anexo: las puertas de la LSTM en detalle {#anexo-lstm visibility=uncounted}
+
+## Dos caminos de información {visibility=uncounted}
+
+::: {.medium-par}
+La celda LSTM mantiene **dos** estados que viajan de un paso al siguiente:
+:::
+
+::: {.incremental .medium-par}
+-   **Estado de celda** $C_t$ (la "cinta transportadora" de arriba): la memoria de largo plazo. Fluye casi recto, y las puertas solo le hacen ediciones puntuales.
+-   **Estado oculto** $h_t$ (abajo): la salida del paso, la memoria de "corto plazo" que se usa hacia afuera y se realimenta al paso siguiente.
+:::
+
+::: {.fragment .concepto-box}
+En cada paso, las puertas reciben **lo mismo**: la concatenación $[h_{t-1}, x_t]$ — lo que la celda recordaba ($h_{t-1}$) junto con el token nuevo ($x_t$). Cada puerta es una capa lineal sobre ese vector seguida de una **sigmoide** $\sigma$ (valores en $[0,1]$: cuánto dejar pasar).
+:::
+
+## 1. Forget gate: ¿qué olvidar? {visibility=uncounted}
+
+:::: columns
+
+::: {.column width=55%}
+![](imagenes/forget-gate.png){fig-align="center" width="100%"}
+:::
+
+::: {.column width=45%}
+
+::: {.small-par}
+$$f_t = \sigma\big(W_f \cdot [h_{t-1}, x_t] + b_f\big)$$
+
+-   Mira $[h_{t-1}, x_t]$ y produce un valor entre **0 y 1** por cada dimensión del estado de celda.
+-   **0** = "borra esto de la memoria"; **1** = "consérvalo intacto".
+-   Luego se multiplica contra $C_{t-1}$: así la celda **descarta** información que dejó de ser relevante (p. ej. el género del sujeto anterior cuando aparece uno nuevo).
+:::
+
+:::
+
+::::
+
+## 2. Input gate: ¿qué incorporar? {visibility=uncounted}
+
+:::: columns
+
+::: {.column width=55%}
+![](imagenes/input-gate.png){fig-align="center" width="100%"}
+:::
+
+::: {.column width=45%}
+
+::: {.small-par}
+$$i_t = \sigma\big(W_i \cdot [h_{t-1}, x_t] + b_i\big)$$
+$$\tilde{C}_t = \tanh\big(W_C \cdot [h_{t-1}, x_t] + b_C\big)$$
+
+-   $\tilde{C}_t$ es la **información candidata** a guardar (un $\tanh$, valores en $[-1,1]$).
+-   $i_t$ es la puerta que decide **cuánto** de ese candidato entra a la memoria.
+-   Juntos responden: de lo nuevo que acabo de ver, ¿qué vale la pena anotar?
+:::
+
+:::
+
+::::
+
+## 3. Actualizar el estado de celda {visibility=uncounted}
+
+:::: columns
+
+::: {.column width=55%}
+![](imagenes/cell-update.png){fig-align="center" width="100%"}
+:::
+
+::: {.column width=45%}
+
+::: {.small-par}
+$$C_t = f_t * C_{t-1} + i_t * \tilde{C}_t$$
+
+-   Se combinan las dos decisiones anteriores: **olvidar** una parte de lo viejo ($f_t * C_{t-1}$) y **sumar** una parte de lo nuevo ($i_t * \tilde{C}_t$).
+-   Como $C_t$ se actualiza **sumando** (no multiplicando capas enteras), la información puede viajar muchos pasos **sin desvanecerse**: esa es la clave que resuelve el problema de la RNN vainilla.
+:::
+
+:::
+
+::::
+
+## 4. Output gate: ¿qué exponer como $h_t$? {visibility=uncounted}
+
+:::: columns
+
+::: {.column width=55%}
+![](imagenes/output-gate.png){fig-align="center" width="100%"}
+:::
+
+::: {.column width=45%}
+
+::: {.small-par}
+$$o_t = \sigma\big(W_o \cdot [h_{t-1}, x_t] + b_o\big)$$
+$$h_t = o_t * \tanh(C_t)$$
+
+-   Una última puerta decide qué parte del estado de celda ya actualizado se expone.
+-   $o_t$ filtra **qué** mostrar; $\tanh(C_t)$ acota el estado de celda a $[-1,1]$.
+-   El resultado $h_t$ es lo que sale de la celda en este paso **y** lo que vuelve a entrar como $h_{t-1}$ en el siguiente: el hilo que conecta un paso con el otro.
+:::
+
+:::
+
+::::
+
+::: {.fragment .concepto-box}
+**En resumen**: $x_t$ y $h_{t-1}$ entran a las cuatro capas; las puertas editan la memoria $C_{t-1} \to C_t$ (olvidar + incorporar) y de ahí se lee la salida $h_t$. GRU hace lo mismo con menos piezas: fusiona forget e input y prescinde de $C_t$ separado.
+:::
+
+
