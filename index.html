@@ -253,7 +253,7 @@
 </section>
 <section id="el-embedding-reorganiza-el-espacio" class="slide level2">
 <h2>El embedding reorganiza el espacio</h2>
-<div id="f713d761" class="cell" data-execution_count="2">
+<div id="3a794951" class="cell" data-execution_count="2">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -281,7 +281,7 @@
 </section>
 <section id="construir-el-vocabulario" class="slide level2">
 <h2>Construir el vocabulario</h2>
-<div id="fb104f40" class="cell" data-execution_count="3">
+<div id="1ba37f29" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href=""></a>corpus <span class="op">=</span> [<span class="st">"el gato duerme"</span>, <span class="st">"el perro corre"</span>, <span class="st">"el gato corre"</span>]</span>
 <span id="cb1-2"><a href=""></a></span>
 <span id="cb1-3"><a href=""></a><span class="co"># 1. Tokenizamos (split simple por espacios) y reunimos los tokens únicos</span></span>
@@ -317,7 +317,7 @@ el gato corre -&gt; [3, 4, 1]</code></pre>
 </ul>
 </div>
 </div><div class="column">
-<div id="b2b487f4" class="cell" data-execution_count="4">
+<div id="40f01689" class="cell" data-execution_count="4">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -350,7 +350,7 @@ el gato corre -&gt; [3, 4, 1]</code></pre>
 <div class="small-par">
 <p><code>nn.Embedding</code> es una <strong>tabla de búsqueda</strong> entrenable en la <strong>entrada</strong> de la red: convierte cada índice de token en su vector denso.</p>
 </div>
-<div id="00b007c2" class="cell" data-execution_count="5">
+<div id="c686a503" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href=""></a>vocab_size <span class="op">=</span> <span class="dv">10_000</span></span>
 <span id="cb3-2"><a href=""></a>embed_dim <span class="op">=</span> <span class="dv">64</span></span>
 <span id="cb3-3"><a href=""></a>emb <span class="op">=</span> nn.Embedding(vocab_size, embed_dim)</span>
@@ -414,7 +414,7 @@ Shape vectores:  torch.Size([3, 5, 64]) (batch=3, seq_len=5, embed_dim=64)</code
 <h2>RNN en PyTorch</h2>
 <div class="columns">
 <div class="column" style="width:70%;">
-<div id="426ebdf7" class="cell" data-execution_count="6">
+<div id="4634fffa" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href=""></a><span class="im">import</span> torch</span>
 <span id="cb5-2"><a href=""></a><span class="im">import</span> torch.nn <span class="im">as</span> nn</span>
 <span id="cb5-3"><a href=""></a><span class="im">import</span> torch.nn.functional <span class="im">as</span> F</span>
@@ -527,7 +527,7 @@ final preds: [1, 1, 0, 0] labels: [1, 1, 0, 0]</code></pre>
 </section>
 <section id="ner-con-una-rnn" class="slide level2">
 <h2>NER con una RNN</h2>
-<div id="9a603ab3" class="cell" data-execution_count="7">
+<div id="2fe390d0" class="cell" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href=""></a><span class="kw">class</span> EtiquetadorRNN(nn.Module):</span>
 <span id="cb7-2"><a href=""></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, vocab_size, embed_dim<span class="op">=</span><span class="dv">32</span>, hidden<span class="op">=</span><span class="dv">64</span>, n_tags<span class="op">=</span><span class="dv">3</span>):</span>
 <span id="cb7-3"><a href=""></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
@@ -572,7 +572,7 @@ Salida: torch.Size([4, 6, 3]) (batch=4, seq_len=6, n_tags=3)</code></pre>
 <div class="fragment concepto-box">
 <p>En PyTorch es un solo parámetro: <code>nn.RNN(..., bidirectional=True)</code>. El estado oculto de salida pasa a tener tamaño <code>2 * hidden</code> (un tramo por dirección), así que la capa lineal final debe ajustarse a ese tamaño.</p>
 </div>
-<div id="cb21c36c" class="cell" data-execution_count="8">
+<div id="d3f413c9" class="cell" data-execution_count="8">
 <div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href=""></a>rnn_bi <span class="op">=</span> nn.RNN(input_size<span class="op">=</span><span class="dv">32</span>, hidden_size<span class="op">=</span><span class="dv">64</span>, batch_first<span class="op">=</span><span class="va">True</span>, bidirectional<span class="op">=</span><span class="va">True</span>)</span>
 <span id="cb9-2"><a href=""></a>out, _ <span class="op">=</span> rnn_bi(torch.randn(<span class="dv">4</span>, <span class="dv">6</span>, <span class="dv">32</span>))</span>
 <span id="cb9-3"><a href=""></a><span class="bu">print</span>(<span class="st">"out:"</span>, out.shape, <span class="st">"(batch=4, seq_len=6, 2*hidden=128)"</span>)   <span class="co"># 64 hacia adelante + 64 hacia atrás</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
@@ -647,7 +647,7 @@ Salida: torch.Size([4, 6, 3]) (batch=4, seq_len=6, n_tags=3)</code></pre>
 </section>
 <section id="lstm-en-pytorch" class="slide level2">
 <h2>LSTM en PyTorch</h2>
-<div id="42b47c8e" class="cell" data-execution_count="9">
+<div id="415043a6" class="cell" data-execution_count="9">
 <div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href=""></a>lstm <span class="op">=</span> nn.LSTM(input_size<span class="op">=</span><span class="dv">64</span>, hidden_size<span class="op">=</span><span class="dv">32</span>, batch_first<span class="op">=</span><span class="va">True</span>)</span>
 <span id="cb11-2"><a href=""></a></span>
 <span id="cb11-3"><a href=""></a><span class="co"># Dos ejemplos,5 tokens por ejemplo, embeddings de dimensión 64</span></span>
@@ -688,7 +688,7 @@ c_n: torch.Size([1, 2, 32]) (último cell state)</code></pre>
 <p>La <strong>GRU</strong> (Gated Recurrent Unit) simplifica la LSTM: combina forget + input en una sola <strong>update gate</strong> y elimina el cell state separado.</p>
 </div>
 <p><img data-src="imagenes/gru.png"></p>
-<div id="33b7e06d" class="cell" data-execution_count="10">
+<div id="44fad7e0" class="cell" data-execution_count="10">
 <div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href=""></a>gru <span class="op">=</span> nn.GRU(input_size<span class="op">=</span><span class="dv">64</span>, hidden_size<span class="op">=</span><span class="dv">32</span>, batch_first<span class="op">=</span><span class="va">True</span>)</span>
 <span id="cb13-2"><a href=""></a></span>
 <span id="cb13-3"><a href=""></a>out, h_n <span class="op">=</span> gru(torch.randn(<span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">64</span>))</span>
@@ -741,7 +741,7 @@ c_n: torch.Size([1, 2, 32]) (último cell state)</code></pre>
 </section>
 <section id="clasificador-de-secuencias-end-to-end" class="slide level2">
 <h2>Clasificador de secuencias end-to-end</h2>
-<div id="7f32f041" class="cell" data-execution_count="11">
+<div id="4af87548" class="cell" data-execution_count="11">
 <div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href=""></a><span class="kw">class</span> ClasificadorLSTM(nn.Module):</span>
 <span id="cb15-2"><a href=""></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, vocab_size, embed_dim<span class="op">=</span><span class="dv">64</span>, hidden<span class="op">=</span><span class="dv">128</span>, n_clases<span class="op">=</span><span class="dv">3</span>):</span>
 <span id="cb15-3"><a href=""></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
@@ -767,7 +767,7 @@ c_n: torch.Size([1, 2, 32]) (último cell state)</code></pre>
 </section>
 <section id="entrenamiento-del-lstm-solo-código" class="slide level2">
 <h2>Entrenamiento del LSTM (solo código)</h2>
-<div id="b234989f" class="cell" data-execution_count="12">
+<div id="7b29748f" class="cell" data-execution_count="12">
 <div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href=""></a><span class="im">from</span> torch.utils.data <span class="im">import</span> DataLoader</span>
 <span id="cb17-2"><a href=""></a></span>
 <span id="cb17-3"><a href=""></a>model <span class="op">=</span> ClasificadorLSTM(vocab_size<span class="op">=</span>VOCAB_SIZE)</span>
