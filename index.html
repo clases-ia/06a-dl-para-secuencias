@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en"><head>
-<script src="clase-dl-2_files/libs/clipboard/clipboard.min.js"></script>
-<script src="clase-dl-2_files/libs/quarto-html/tabby.min.js"></script>
-<script src="clase-dl-2_files/libs/quarto-html/popper.min.js"></script>
-<script src="clase-dl-2_files/libs/quarto-html/tippy.umd.min.js"></script>
-<link href="clase-dl-2_files/libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="clase-dl-2_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="clase-dl-2_files/libs/quarto-html/quarto-syntax-highlighting-e1a5c8363afafaef2c763b6775fbf3ca.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+<script src="index_files/libs/clipboard/clipboard.min.js"></script>
+<script src="index_files/libs/quarto-html/tabby.min.js"></script>
+<script src="index_files/libs/quarto-html/popper.min.js"></script>
+<script src="index_files/libs/quarto-html/tippy.umd.min.js"></script>
+<link href="index_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="index_files/libs/quarto-html/light-border.css" rel="stylesheet">
+<link href="index_files/libs/quarto-html/quarto-syntax-highlighting-e1a5c8363afafaef2c763b6775fbf3ca.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
   <meta name="generator" content="quarto-1.7.31">
 
-  <title>clase-dl-2</title>
+  <title>index</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, minimal-ui">
-  <link rel="stylesheet" href="clase-dl-2_files/libs/revealjs/dist/reset.css">
-  <link rel="stylesheet" href="clase-dl-2_files/libs/revealjs/dist/reveal.css">
+  <link rel="stylesheet" href="index_files/libs/revealjs/dist/reset.css">
+  <link rel="stylesheet" href="index_files/libs/revealjs/dist/reveal.css">
   <style>
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
@@ -94,12 +94,12 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="clase-dl-2_files/libs/revealjs/dist/theme/quarto-f563837468303362081e247dddd440d0.css">
+  <link rel="stylesheet" href="index_files/libs/revealjs/dist/theme/quarto-f563837468303362081e247dddd440d0.css">
   <link rel="stylesheet" href="ine_quarto_styles.css">
-  <link href="clase-dl-2_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
-  <link href="clase-dl-2_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
-  <link href="clase-dl-2_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
-  <link href="clase-dl-2_files/libs/revealjs/plugin/quarto-support/footer.css" rel="stylesheet">
+  <link href="index_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
+  <link href="index_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
+  <link href="index_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
+  <link href="index_files/libs/revealjs/plugin/quarto-support/footer.css" rel="stylesheet">
   <style type="text/css">
     .reveal div.sourceCode {
       margin: 0;
@@ -206,12 +206,31 @@
 <section id="temario-de-hoy" class="slide level2 scrollable">
 <h2>Temario de hoy</h2>
 <div class="medium-par">
-<p>El objetivo de esta clase es construir una <strong>intuición sólida sobre redes neuronales</strong>, desde la neurona individual hasta arquitecturas para secuencias.</p>
-<ol type="1">
+<p>El objetivo de esta clase es construir una <strong>intuición sólida sobre redes neuronales para secuencias</strong>, desde las redes recurrentes hasta LSTM y GRU.</p>
+<ol start="0" type="1">
+<li class="fragment">Recapitulando clase anterior</li>
 <li class="fragment">Embeddings</li>
 <li class="fragment">RNN</li>
 <li class="fragment">LSTM/GRU</li>
 </ol>
+</div>
+</section>
+<section id="recapitulando-clase-anterior" class="slide level2">
+<h2>Recapitulando clase anterior</h2>
+<p>Refrescando un poco antes de continuar, en la clase anterior vimos que</p>
+<div class="medium-par">
+<ul>
+<li class="fragment">Las redes neuronales están constituidas de neuronas que se agrupan en capas intermedias o escondidas que llevan a una capa de salida final, que tiene nuestra predicción.</li>
+<li class="fragment">La neurona es sencillamente una regresión lineal, a la que después se le aplica una transformación no lineal.
+<ul>
+<li class="fragment">Para las redes clásicas usamos ReLu. Si usáramos sigmoide sería equivalente a una regresión logística. También existe <code>tanh</code>.</li>
+</ul></li>
+<li class="fragment">La red neuronal sencillamente combina muchas de estas neuronas que permiten ir generando representaciones más complejas del fenómeno a predecir.
+<ul>
+<li class="fragment">Veíamos que el número de neuronas en una capa afecta el número de combinaciones que utilizaremos para la siguiente capa (puede aprender características en paralelo) y el número de capas nos permite ir complejizando la capacidad de representar el fenómeno (recordar ejemplo “origami”) -&gt; componemos operaciones simples para generar unas más complejas.</li>
+</ul></li>
+<li class="fragment">Para que la red aprenda estas representaciones, calculamos la pérdida y luego aplicamos recurrentemente el algoritmo de <em>backpropagation</em> que nos dice hacia dónde hay que mover cada peso para que la pérdida disminuya (calculamos la pendiente del gradiente) y determinamos <em>cuánto</em> mover los pesos con la tasa de aprendizaje o <em>learning_rate</em>.</li>
+</ul>
 </div>
 </section></section>
 <section>
@@ -229,14 +248,17 @@
 </ul>
 </div>
 <div class="fragment concepto-box">
-<p><strong>Idea</strong>: procesar el texto <strong>token por token</strong>, manteniendo un <strong>estado interno</strong> que acumule información de lo visto hasta ahora.</p>
+<p><strong>Idea principal de las redes recurrentes</strong>: procesar el texto <strong>token por token</strong>, manteniendo un <strong>estado interno</strong> que acumule información de lo visto hasta ahora.</p>
+</div>
+<div class="fragment">
+<p>Pero, antes de verlas, tenemos que ver primero los <em>embeddings</em></p>
 </div>
 </section>
 <section id="qué-es-un-embedding" class="slide level2">
 <h2>¿Qué es un <em>embedding</em>?</h2>
 <div class="medium-par">
 <ul>
-<li class="fragment"><p>Cuando queremos armar un clasificador, en la práctica, una red neuronal aprende, capa a capa, a <strong>transformar</strong> los datos hasta llegar a una representación de los datos donde separar las clases es lo más sencillo posible (son <strong>linealmente separables</strong>).</p></li>
+<li class="fragment"><p>Cuando queremos armar un clasificador, una red neuronal aprende, capa a capa, a <strong>transformar</strong> los datos hasta llegar a una representación de los datos donde separar las clases es lo más sencillo posible (son <strong>linealmente separables</strong>).</p></li>
 <li class="fragment"><p>La <strong>última capa oculta</strong> entrega justamente esa representación: la capa de salida es apenas un <strong>clasificador lineal</strong> aplicado sobre ella.</p></li>
 </ul>
 </div>
@@ -253,11 +275,11 @@
 </section>
 <section id="el-embedding-reorganiza-el-espacio" class="slide level2">
 <h2>El embedding reorganiza el espacio</h2>
-<div id="3a794951" class="cell" data-execution_count="2">
+<div id="47e6db3a" class="cell" data-execution_count="2">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="clase-dl-2_files/figure-revealjs/cell-3-output-1.png" class="quarto-figure quarto-figure-center"></p>
+<p><img data-src="index_files/figure-revealjs/cell-3-output-1.png" class="quarto-figure quarto-figure-center"></p>
 </figure>
 </div>
 </div>
@@ -281,7 +303,7 @@
 </section>
 <section id="construir-el-vocabulario" class="slide level2">
 <h2>Construir el vocabulario</h2>
-<div id="1ba37f29" class="cell" data-execution_count="3">
+<div id="374f4ea0" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href=""></a>corpus <span class="op">=</span> [<span class="st">"el gato duerme"</span>, <span class="st">"el perro corre"</span>, <span class="st">"el gato corre"</span>]</span>
 <span id="cb1-2"><a href=""></a></span>
 <span id="cb1-3"><a href=""></a><span class="co"># 1. Tokenizamos (split simple por espacios) y reunimos los tokens únicos</span></span>
@@ -303,6 +325,21 @@ el gato corre -&gt; [3, 4, 1]</code></pre>
 <div class="fragment small-par">
 <p>Estos IDs son <strong>exactamente</strong> lo que entra a <code>nn.Embedding</code>. En la práctica se añade un token <code>&lt;unk&gt;</code> para palabras fuera del vocabulario y <code>&lt;pad&gt;</code> (ID 0) para igualar el largo de las secuencias.</p>
 </div>
+<div class="small-callout fragment">
+<div class="callout callout-important callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Important</strong></p>
+</div>
+<div class="callout-content">
+<p>En esta clase no lo vemos en detalle, pero es importante que para cada <em>chunk</em>, los datos que entran deben ser <em>rectangulares</em>, es decir cada fila tiene el mismo número de columnas. Esto se traduce en que si el corpus también tuviera una glosa “el gato”, tenemos que agregarle un token de padding para que llegue a los 3 elementos como el resto de secuencias -&gt; quedaría en [3, 4, 0]</p>
+</div>
+</div>
+</div>
+</div>
 </section>
 <section id="embeddings-de-token" class="slide level2">
 <h2>Embeddings de token</h2>
@@ -311,17 +348,17 @@ el gato corre -&gt; [3, 4, 1]</code></pre>
 <div class="column">
 <div class="small-par">
 <ul>
-<li class="fragment"><p>Como hemos hablado, representar cada palabra como un vector one-hot de tamaño <em>vocab</em> es ineficiente y pierde relaciones entre palabras.</p></li>
+<li class="fragment"><p>Como hemos hablado, representar cada palabra como un vector one-hot (chorizo gigante de <em>unos</em> y <em>ceros</em>) de tamaño <em>vocab</em> es ineficiente y pierde relaciones entre palabras.</p></li>
 <li class="fragment"><p>Los <strong>embeddings</strong> son vectores densos de baja dimensión (50–300) que se aprenden junto con la red.</p></li>
 <li class="fragment"><p>Palabras con usos similares terminan con vectores cercanos en ese espacio.</p></li>
 </ul>
 </div>
 </div><div class="column">
-<div id="40f01689" class="cell" data-execution_count="4">
+<div id="ad724018" class="cell" data-execution_count="4">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="clase-dl-2_files/figure-revealjs/cell-5-output-1.png" class="quarto-figure quarto-figure-center"></p>
+<p><img data-src="index_files/figure-revealjs/cell-5-output-1.png" class="quarto-figure quarto-figure-center"></p>
 </figure>
 </div>
 </div>
@@ -337,11 +374,24 @@ el gato corre -&gt; [3, 4, 1]</code></pre>
 <p><strong>Ojo</strong></p>
 </div>
 <div class="callout-content">
-<p>El gráfico es una proyección 2D (t-SNE / UMAP) de los embeddings, que son vectores de 50–300 dimensiones. La red <strong>aprende</strong> esta geometría sola, sin que le digamos qué palabras se parecen.</p>
+<p>El gráfico es una proyección 2D (t-SNE / UMAP) de los embeddings, que, como decíamos, son vectores de 50–300 dimensiones. La red <strong>aprende</strong> esta geometría sola, sin que le digamos qué palabras se parecen.</p>
 </div>
 </div>
 </div>
 </div>
+<aside class="notes">
+<p>Mencionar que esto ocurre naturalmente y vemos que, por ejemplo, nos permite fácilmente separar animales de títulos o de días.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section id="embeddings-de-token-en-pytorch" class="slide level2">
 <h2>Embeddings de token en PyTorch</h2>
@@ -350,7 +400,7 @@ el gato corre -&gt; [3, 4, 1]</code></pre>
 <div class="small-par">
 <p><code>nn.Embedding</code> es una <strong>tabla de búsqueda</strong> entrenable en la <strong>entrada</strong> de la red: convierte cada índice de token en su vector denso.</p>
 </div>
-<div id="c686a503" class="cell" data-execution_count="5">
+<div id="bbaa51a3" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href=""></a>vocab_size <span class="op">=</span> <span class="dv">10_000</span></span>
 <span id="cb3-2"><a href=""></a>embed_dim <span class="op">=</span> <span class="dv">64</span></span>
 <span id="cb3-3"><a href=""></a>emb <span class="op">=</span> nn.Embedding(vocab_size, embed_dim)</span>
@@ -387,6 +437,9 @@ Shape vectores:  torch.Size([3, 5, 64]) (batch=3, seq_len=5, embed_dim=64)</code
 <p>Cada <strong>lámina</strong> es una secuencia del batch; cada <strong>fila</strong> es un token, y a lo largo de la profundidad viven sus <strong>64</strong> dimensiones de embedding. Esa es la forma <code>(batch, seq_len, embed_dim)</code> que recibirá la RNN.</p>
 </div>
 <div class="fragment small-par">
+<p>Así, en la media que la entrenemos, va a ir aprendiendo representaciones vectoriales de cada token como en el gráfico hace un par de diapos.</p>
+</div>
+<div class="fragment small-par">
 <p>También se pueden usar embeddings <strong>pre-entrenados</strong> (word2vec, GloVe, fastText) y congelarlos o afinarlos durante el entrenamiento.</p>
 </div>
 </div></div>
@@ -414,7 +467,7 @@ Shape vectores:  torch.Size([3, 5, 64]) (batch=3, seq_len=5, embed_dim=64)</code
 <h2>RNN en PyTorch</h2>
 <div class="columns">
 <div class="column" style="width:70%;">
-<div id="4634fffa" class="cell" data-execution_count="6">
+<div id="4727dbc3" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href=""></a><span class="im">import</span> torch</span>
 <span id="cb5-2"><a href=""></a><span class="im">import</span> torch.nn <span class="im">as</span> nn</span>
 <span id="cb5-3"><a href=""></a><span class="im">import</span> torch.nn.functional <span class="im">as</span> F</span>
@@ -438,7 +491,7 @@ Shape vectores:  torch.Size([3, 5, 64]) (batch=3, seq_len=5, embed_dim=64)</code
 <span id="cb5-21"><a href=""></a>        <span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(x.size(<span class="dv">1</span>)):</span>
 <span id="cb5-22"><a href=""></a>            h <span class="op">=</span> <span class="va">self</span>.cell(x[:, t], h)</span>
 <span id="cb5-23"><a href=""></a>            outputs.append(h)</span>
-<span id="cb5-24"><a href=""></a>        <span class="cf">return</span> torch.stack(outputs, dim<span class="op">=</span><span class="dv">1</span>), h          <span class="co"># (B, T, H), (B, H)  — (lote, tiempo, oculto)</span></span>
+<span id="cb5-24"><a href=""></a>        <span class="cf">return</span> torch.stack(outputs, dim<span class="op">=</span><span class="dv">1</span>), h          <span class="co"># (B, T, H), (B, H)  — (batch, tiempo, oculto)</span></span>
 <span id="cb5-25"><a href=""></a></span>
 <span id="cb5-26"><a href=""></a>torch.manual_seed(<span class="dv">0</span>)</span>
 <span id="cb5-27"><a href=""></a></span>
@@ -462,14 +515,14 @@ Shape vectores:  torch.Size([3, 5, 64]) (batch=3, seq_len=5, embed_dim=64)</code
 <span id="cb5-45"><a href=""></a>rnn <span class="op">=</span> RNN(in_dim<span class="op">=</span><span class="dv">8</span>, hidden_dim<span class="op">=</span><span class="dv">16</span>)</span>
 <span id="cb5-46"><a href=""></a>states, h_final <span class="op">=</span> rnn(x)</span>
 <span id="cb5-47"><a href=""></a></span>
-<span id="cb5-48"><a href=""></a><span class="bu">print</span>(<span class="st">"states shape:"</span>, states.shape)                   <span class="co"># (4, 3, 16) — (lote, tiempo, oculto)</span></span>
-<span id="cb5-49"><a href=""></a><span class="bu">print</span>(<span class="st">"h_final shape:"</span>, h_final.shape)                  <span class="co"># (4, 16) — (lote, oculto)</span></span>
+<span id="cb5-48"><a href=""></a><span class="bu">print</span>(<span class="st">"states shape:"</span>, states.shape)                   <span class="co"># (4, 3, 16) — (batch, tiempo, oculto)</span></span>
+<span id="cb5-49"><a href=""></a><span class="bu">print</span>(<span class="st">"h_final shape:"</span>, h_final.shape)                  <span class="co"># (4, 16) — (batch, oculto)</span></span>
 <span id="cb5-50"><a href=""></a><span class="bu">print</span>(<span class="st">"h_final == states[:, -1]:"</span>, torch.allclose(h_final, states[:, <span class="op">-</span><span class="dv">1</span>]))</span>
 <span id="cb5-51"><a href=""></a></span>
 <span id="cb5-52"><a href=""></a><span class="co"># ---- cabeza many-to-one: clasificar desde el estado final ----</span></span>
 <span id="cb5-53"><a href=""></a>classifier <span class="op">=</span> nn.Linear(<span class="dv">16</span>, <span class="dv">2</span>)</span>
 <span id="cb5-54"><a href=""></a>logits <span class="op">=</span> classifier(h_final)</span>
-<span id="cb5-55"><a href=""></a><span class="bu">print</span>(<span class="st">"logits shape:"</span>, logits.shape)                   <span class="co"># (4, 2) — (lote, clases)</span></span>
+<span id="cb5-55"><a href=""></a><span class="bu">print</span>(<span class="st">"logits shape:"</span>, logits.shape)                   <span class="co"># (4, 2) — (batch, clases)</span></span>
 <span id="cb5-56"><a href=""></a>loss <span class="op">=</span> F.cross_entropy(logits, labels)</span>
 <span id="cb5-57"><a href=""></a><span class="bu">print</span>(<span class="st">"initial loss:"</span>, <span class="bu">round</span>(loss.item(), <span class="dv">4</span>))</span>
 <span id="cb5-58"><a href=""></a><span class="bu">print</span>(<span class="st">"initial preds:"</span>, logits.argmax(<span class="op">-</span><span class="dv">1</span>).tolist(), <span class="st">"labels:"</span>, labels.tolist())</span>
@@ -507,7 +560,7 @@ final preds: [1, 1, 0, 0] labels: [1, 1, 0, 0]</code></pre>
 </div>
 </div><div class="column">
 <div class="fragment small-par">
-<p>Para clasificación de una secuencia completa (p.&nbsp;ej., qué personaje la dijo), se suele usar <strong>el último estado oculto</strong> como representación de toda la frase y pasarlo a una capa lineal de salida. Ese estado es el <strong>embedding del input completo</strong> que mencionamos antes: la última capa oculta sobre la que opera el clasificador lineal.</p>
+<p>Para clasificación de una secuencia completa (por ej., qué personaje la dijo), se suele usar <strong>el último estado oculto</strong> como representación de toda la frase y pasarlo a una capa lineal de salida. Ese estado es el <strong>embedding de la secuencia completo</strong> que mencionamos antes: la última capa oculta sobre la que opera el clasificador lineal.</p>
 </div>
 </div></div>
 </section>
@@ -521,13 +574,14 @@ final preds: [1, 1, 0, 0] labels: [1, 1, 0, 0]</code></pre>
 </ul>
 </div>
 <div class="fragment concepto-box">
-<p>Ejemplo clásico: <strong>NER</strong> (reconocimiento de entidades nombradas). A cada palabra de la frase se le asigna una etiqueta: <code>PER</code>, <code>LOC</code>, <code>ORG</code>, <code>O</code> (ninguna entidad).</p>
+<p>Ejemplo clásico: <strong>NER</strong> (reconocimiento de entidades nombradas). A cada palabra de la frase se le asigna una etiqueta:</p>
+<p><code>PER</code>, <code>LOC</code>, <code>ORG</code>, <code>O</code> (ninguna entidad).</p>
 <p><em>“Hola, soy <strong>Lisa</strong> <em>y vivo en</em> <strong>Springfield</strong>”</em> → <code>O O PER O O O LOC</code></p>
 </div>
 </section>
 <section id="ner-con-una-rnn" class="slide level2">
 <h2>NER con una RNN</h2>
-<div id="2fe390d0" class="cell" data-execution_count="7">
+<div id="c61047f8" class="cell" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href=""></a><span class="kw">class</span> EtiquetadorRNN(nn.Module):</span>
 <span id="cb7-2"><a href=""></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, vocab_size, embed_dim<span class="op">=</span><span class="dv">32</span>, hidden<span class="op">=</span><span class="dv">64</span>, n_tags<span class="op">=</span><span class="dv">3</span>):</span>
 <span id="cb7-3"><a href=""></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
@@ -558,13 +612,26 @@ Salida: torch.Size([4, 6, 3]) (batch=4, seq_len=6, n_tags=3)</code></pre>
 <div class="fragment small-par">
 <p>La misma idea (una salida por paso, en vez de una sola al final) también aplica a <strong>POS tagging</strong> y a modelos de lenguaje que predicen el siguiente token.</p>
 </div>
+<aside class="notes">
+<p>Mencionar que entrega logits para cada token de la frase, que luego podemos transformar en probabilidades.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section id="rnn-bidireccionales" class="slide level2">
 <h2>RNN bidireccionales</h2>
 <div class="medium-par">
 <ul>
 <li class="fragment">La RNN que vimos lee la frase <strong>de izquierda a derecha</strong>: al etiquetar una palabra solo conoce el <strong>contexto previo</strong>.</li>
-<li class="fragment">Pero para NER el contexto <strong>posterior</strong> también ayuda: en <em>“Me llamo <strong>Homero Simpson</strong>”</em> la palabra que viene después (<em>“Simpson”</em>) y las anteriores ayudan a decidir si es apellido o un nombre.</li>
+<li class="fragment">Pero para NER el contexto <strong>posterior</strong> también ayuda: en <em>“Me llamo <strong>Ryan</strong> González”</em> la palabra que viene después (<em>“González”</em>) y las anteriores ayudan a decidir si es apellido o un nombre.</li>
 <li class="fragment">Una <strong>RNN bidireccional</strong> corre <strong>dos</strong> RNN: una hacia adelante (→) y otra hacia atrás (←), y <strong>concatena</strong> ambos estados en cada posición.</li>
 <li class="fragment">Así, la etiqueta de cada token se decide mirando <strong>toda la frase</strong>, no solo lo que vino antes.</li>
 </ul>
@@ -572,12 +639,14 @@ Salida: torch.Size([4, 6, 3]) (batch=4, seq_len=6, n_tags=3)</code></pre>
 <div class="fragment concepto-box">
 <p>En PyTorch es un solo parámetro: <code>nn.RNN(..., bidirectional=True)</code>. El estado oculto de salida pasa a tener tamaño <code>2 * hidden</code> (un tramo por dirección), así que la capa lineal final debe ajustarse a ese tamaño.</p>
 </div>
-<div id="d3f413c9" class="cell" data-execution_count="8">
+<div class="fragment">
+<div id="5600dc56" class="cell" data-execution_count="8">
 <div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href=""></a>rnn_bi <span class="op">=</span> nn.RNN(input_size<span class="op">=</span><span class="dv">32</span>, hidden_size<span class="op">=</span><span class="dv">64</span>, batch_first<span class="op">=</span><span class="va">True</span>, bidirectional<span class="op">=</span><span class="va">True</span>)</span>
 <span id="cb9-2"><a href=""></a>out, _ <span class="op">=</span> rnn_bi(torch.randn(<span class="dv">4</span>, <span class="dv">6</span>, <span class="dv">32</span>))</span>
 <span id="cb9-3"><a href=""></a><span class="bu">print</span>(<span class="st">"out:"</span>, out.shape, <span class="st">"(batch=4, seq_len=6, 2*hidden=128)"</span>)   <span class="co"># 64 hacia adelante + 64 hacia atrás</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>out: torch.Size([4, 6, 128]) (batch=4, seq_len=6, 2*hidden=128)</code></pre>
+</div>
 </div>
 </div>
 <div class="fragment small-par">
@@ -636,7 +705,7 @@ Salida: torch.Size([4, 6, 3]) (batch=4, seq_len=6, n_tags=3)</code></pre>
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
-<p><strong>¿Por qué “puertas” ?</strong></p>
+<p><strong>¿Por qué “(com)puertas” ?</strong></p>
 </div>
 <div class="callout-content">
 <p>Las capas tienen activación sigmoide (por eso <span class="math inline">\(\sigma\)</span>), que es la activación de una función logística. Una sigmoide tiene valores entre 0 y 1 y es muy práctica en este caso, porque sirve precisamente para discriminar qué se queda (valor cercano a 1) y qué se va (valor cercano a 0).</p>
@@ -647,7 +716,7 @@ Salida: torch.Size([4, 6, 3]) (batch=4, seq_len=6, n_tags=3)</code></pre>
 </section>
 <section id="lstm-en-pytorch" class="slide level2">
 <h2>LSTM en PyTorch</h2>
-<div id="415043a6" class="cell" data-execution_count="9">
+<div id="0ad7f866" class="cell" data-execution_count="9">
 <div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href=""></a>lstm <span class="op">=</span> nn.LSTM(input_size<span class="op">=</span><span class="dv">64</span>, hidden_size<span class="op">=</span><span class="dv">32</span>, batch_first<span class="op">=</span><span class="va">True</span>)</span>
 <span id="cb11-2"><a href=""></a></span>
 <span id="cb11-3"><a href=""></a><span class="co"># Dos ejemplos,5 tokens por ejemplo, embeddings de dimensión 64</span></span>
@@ -688,7 +757,7 @@ c_n: torch.Size([1, 2, 32]) (último cell state)</code></pre>
 <p>La <strong>GRU</strong> (Gated Recurrent Unit) simplifica la LSTM: combina forget + input en una sola <strong>update gate</strong> y elimina el cell state separado.</p>
 </div>
 <p><img data-src="imagenes/gru.png"></p>
-<div id="44fad7e0" class="cell" data-execution_count="10">
+<div id="9bf9ba30" class="cell" data-execution_count="10">
 <div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href=""></a>gru <span class="op">=</span> nn.GRU(input_size<span class="op">=</span><span class="dv">64</span>, hidden_size<span class="op">=</span><span class="dv">32</span>, batch_first<span class="op">=</span><span class="va">True</span>)</span>
 <span id="cb13-2"><a href=""></a></span>
 <span id="cb13-3"><a href=""></a>out, h_n <span class="op">=</span> gru(torch.randn(<span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">64</span>))</span>
@@ -741,7 +810,7 @@ c_n: torch.Size([1, 2, 32]) (último cell state)</code></pre>
 </section>
 <section id="clasificador-de-secuencias-end-to-end" class="slide level2">
 <h2>Clasificador de secuencias end-to-end</h2>
-<div id="4af87548" class="cell" data-execution_count="11">
+<div id="348a9712" class="cell" data-execution_count="11">
 <div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href=""></a><span class="kw">class</span> ClasificadorLSTM(nn.Module):</span>
 <span id="cb15-2"><a href=""></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, vocab_size, embed_dim<span class="op">=</span><span class="dv">64</span>, hidden<span class="op">=</span><span class="dv">128</span>, n_clases<span class="op">=</span><span class="dv">3</span>):</span>
 <span id="cb15-3"><a href=""></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
@@ -767,7 +836,7 @@ c_n: torch.Size([1, 2, 32]) (último cell state)</code></pre>
 </section>
 <section id="entrenamiento-del-lstm-solo-código" class="slide level2">
 <h2>Entrenamiento del LSTM (solo código)</h2>
-<div id="7b29748f" class="cell" data-execution_count="12">
+<div id="1c59194c" class="cell" data-execution_count="12">
 <div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href=""></a><span class="im">from</span> torch.utils.data <span class="im">import</span> DataLoader</span>
 <span id="cb17-2"><a href=""></a></span>
 <span id="cb17-3"><a href=""></a>model <span class="op">=</span> ClasificadorLSTM(vocab_size<span class="op">=</span>VOCAB_SIZE)</span>
@@ -799,86 +868,98 @@ c_n: torch.Size([1, 2, 32]) (último cell state)</code></pre>
 </section>
 <section id="un-modelo-en-la-práctica" class="slide level2">
 <h2>Un modelo en la práctica</h2>
-<p>#| echo: true #| eval: false class CompleteTextClassifier(nn.Module): def <strong>init</strong>( self, vocab_size: int, embedding_dim: int, num_classes: int, gru_hidden_size: int = 150, embedding_matrix: torch.Tensor | None = None, embedding_trainable: bool = True, ): super().__init__()</p>
-<pre><code>    # Save dimensions for derived calculations
-    self.gru_hidden_size = gru_hidden_size
-
-    # Embedding layer
-    self.embedding = nn.Embedding(
-        num_embeddings=vocab_size, embedding_dim=embedding_dim, padding_idx=0
-    )
-
-    # Copiamos los pesos del embedding preentrenado si se proporciona y configuramos su entrenamiento
-    if embedding_matrix is not None:
-        self.embedding.weight.data.copy_(embedding_matrix)
-        if not embedding_trainable:
-            self.embedding.weight.requires_grad = False
-
-    # Spatial Dropout de dimensiones del embedding
-    self.spatial_dropout = nn.Dropout1d(p=0.2)
-
-    # GRU layer
-    self.gru = nn.GRU(
-        input_size=embedding_dim, hidden_size=self.gru_hidden_size, batch_first=True
-    )
-
-    # Capas densas con batch normalization
-    self.dense1 = nn.Linear(self.gru_hidden_size * 2, embedding_dim)
-    self.batch_norm1 = nn.BatchNorm1d(embedding_dim)
-    self.dropout = nn.Dropout(p=0.2)
-    self.dense2 = nn.Linear(embedding_dim, num_classes)
-
-    self.relu = nn.ReLU()
-    # Inicializar pesos
-    self.init_weights()
-
-def init_weights(self):
-    for name, param in self.named_parameters():
-        if "embedding" not in name:  # Salta capa embedding 
-            if "weight" in name:
-                if len(param.shape) &gt;= 2:
-                    # Inicialización de Xavier para matrices de pesos (2D o más)
-                    nn.init.xavier_uniform_(param)
-                else:
-                    # Inicializar pesos 1D con distribución uniforme
-                    nn.init.uniform_(param, -0.1, 0.1)
-            elif "bias" in name:
-                # Inicializar biases con ceros
-                nn.init.zeros_(param)
-
-def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
-    # Embedding and spatial dropout
-
-    x = x.to(self.embedding.weight.device)
-
-    x = self.embedding(x)
-
-    if len(x.shape) == 2:
-        x = x.unsqueeze(0)  # Add batch dimension
-
-    x = x.permute(0, 2, 1)
-    x = self.spatial_dropout(x)
-    x = x.permute(0, 2, 1)
-
-    # GRU layer
-    gru_out, _ = self.gru(x)
-
-    # Pooling
-    max_pool = torch.max(gru_out, dim=1)[0]
-    avg_pool = torch.mean(gru_out, dim=1)
-
-    # Concatenate pooling outputs
-    concatenated = torch.cat((max_pool, avg_pool), dim=1)
-
-    # Dense layers with batch normalization
-    x = self.dense1(concatenated)
-    x = self.batch_norm1(x)
-    x = self.relu(x)
-    x = self.dropout(x)
-    x = self.dense2(x)
-
-    return x</code></pre>
-<p>```</p>
+<div id="63c1d01d" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href=""></a><span class="kw">class</span> CompleteTextClassifier(nn.Module):</span>
+<span id="cb18-2"><a href=""></a>    <span class="kw">def</span> <span class="fu">__init__</span>(</span>
+<span id="cb18-3"><a href=""></a>        <span class="va">self</span>,</span>
+<span id="cb18-4"><a href=""></a>        vocab_size: <span class="bu">int</span>,</span>
+<span id="cb18-5"><a href=""></a>        embedding_dim: <span class="bu">int</span>,</span>
+<span id="cb18-6"><a href=""></a>        num_classes: <span class="bu">int</span>,</span>
+<span id="cb18-7"><a href=""></a>        gru_hidden_size: <span class="bu">int</span> <span class="op">=</span> <span class="dv">150</span>,</span>
+<span id="cb18-8"><a href=""></a>        embedding_matrix: torch.Tensor <span class="op">|</span> <span class="va">None</span> <span class="op">=</span> <span class="va">None</span>,</span>
+<span id="cb18-9"><a href=""></a>        embedding_trainable: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>,</span>
+<span id="cb18-10"><a href=""></a>    ):</span>
+<span id="cb18-11"><a href=""></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
+<span id="cb18-12"><a href=""></a></span>
+<span id="cb18-13"><a href=""></a>        <span class="co"># Save dimensions for derived calculations</span></span>
+<span id="cb18-14"><a href=""></a>        <span class="va">self</span>.gru_hidden_size <span class="op">=</span> gru_hidden_size</span>
+<span id="cb18-15"><a href=""></a></span>
+<span id="cb18-16"><a href=""></a>        <span class="co"># Embedding layer</span></span>
+<span id="cb18-17"><a href=""></a>        <span class="va">self</span>.embedding <span class="op">=</span> nn.Embedding(</span>
+<span id="cb18-18"><a href=""></a>            num_embeddings<span class="op">=</span>vocab_size, embedding_dim<span class="op">=</span>embedding_dim, padding_idx<span class="op">=</span><span class="dv">0</span></span>
+<span id="cb18-19"><a href=""></a>        )</span>
+<span id="cb18-20"><a href=""></a></span>
+<span id="cb18-21"><a href=""></a>        <span class="co"># Copiamos los pesos del embedding preentrenado si se proporciona y configuramos su entrenamiento</span></span>
+<span id="cb18-22"><a href=""></a>        <span class="cf">if</span> embedding_matrix <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
+<span id="cb18-23"><a href=""></a>            <span class="va">self</span>.embedding.weight.data.copy_(embedding_matrix)</span>
+<span id="cb18-24"><a href=""></a>            <span class="cf">if</span> <span class="kw">not</span> embedding_trainable:</span>
+<span id="cb18-25"><a href=""></a>                <span class="va">self</span>.embedding.weight.requires_grad <span class="op">=</span> <span class="va">False</span></span>
+<span id="cb18-26"><a href=""></a></span>
+<span id="cb18-27"><a href=""></a>        <span class="co"># Spatial Dropout de dimensiones del embedding</span></span>
+<span id="cb18-28"><a href=""></a>        <span class="va">self</span>.spatial_dropout <span class="op">=</span> nn.Dropout1d(p<span class="op">=</span><span class="fl">0.2</span>)</span>
+<span id="cb18-29"><a href=""></a></span>
+<span id="cb18-30"><a href=""></a>        <span class="co"># GRU layer</span></span>
+<span id="cb18-31"><a href=""></a>        <span class="va">self</span>.gru <span class="op">=</span> nn.GRU(</span>
+<span id="cb18-32"><a href=""></a>            input_size<span class="op">=</span>embedding_dim, hidden_size<span class="op">=</span><span class="va">self</span>.gru_hidden_size, batch_first<span class="op">=</span><span class="va">True</span></span>
+<span id="cb18-33"><a href=""></a>        )</span>
+<span id="cb18-34"><a href=""></a></span>
+<span id="cb18-35"><a href=""></a>        <span class="co"># Capas densas con batch normalization</span></span>
+<span id="cb18-36"><a href=""></a>        <span class="va">self</span>.dense1 <span class="op">=</span> nn.Linear(<span class="va">self</span>.gru_hidden_size <span class="op">*</span> <span class="dv">2</span>, embedding_dim)</span>
+<span id="cb18-37"><a href=""></a>        <span class="va">self</span>.batch_norm1 <span class="op">=</span> nn.BatchNorm1d(embedding_dim)</span>
+<span id="cb18-38"><a href=""></a>        <span class="va">self</span>.dropout <span class="op">=</span> nn.Dropout(p<span class="op">=</span><span class="fl">0.2</span>)</span>
+<span id="cb18-39"><a href=""></a>        <span class="va">self</span>.dense2 <span class="op">=</span> nn.Linear(embedding_dim, num_classes)</span>
+<span id="cb18-40"><a href=""></a></span>
+<span id="cb18-41"><a href=""></a>        <span class="va">self</span>.relu <span class="op">=</span> nn.ReLU()</span>
+<span id="cb18-42"><a href=""></a>        <span class="co"># Inicializar pesos</span></span>
+<span id="cb18-43"><a href=""></a>        <span class="va">self</span>.init_weights()</span>
+<span id="cb18-44"><a href=""></a></span>
+<span id="cb18-45"><a href=""></a>    <span class="kw">def</span> init_weights(<span class="va">self</span>):</span>
+<span id="cb18-46"><a href=""></a>        <span class="cf">for</span> name, param <span class="kw">in</span> <span class="va">self</span>.named_parameters():</span>
+<span id="cb18-47"><a href=""></a>            <span class="cf">if</span> <span class="st">"embedding"</span> <span class="kw">not</span> <span class="kw">in</span> name:  <span class="co"># Salta capa embedding </span></span>
+<span id="cb18-48"><a href=""></a>                <span class="cf">if</span> <span class="st">"weight"</span> <span class="kw">in</span> name:</span>
+<span id="cb18-49"><a href=""></a>                    <span class="cf">if</span> <span class="bu">len</span>(param.shape) <span class="op">&gt;=</span> <span class="dv">2</span>:</span>
+<span id="cb18-50"><a href=""></a>                        <span class="co"># Inicialización de Xavier para matrices de pesos (2D o más)</span></span>
+<span id="cb18-51"><a href=""></a>                        nn.init.xavier_uniform_(param)</span>
+<span id="cb18-52"><a href=""></a>                    <span class="cf">else</span>:</span>
+<span id="cb18-53"><a href=""></a>                        <span class="co"># Inicializar pesos 1D con distribución uniforme</span></span>
+<span id="cb18-54"><a href=""></a>                        nn.init.uniform_(param, <span class="op">-</span><span class="fl">0.1</span>, <span class="fl">0.1</span>)</span>
+<span id="cb18-55"><a href=""></a>                <span class="cf">elif</span> <span class="st">"bias"</span> <span class="kw">in</span> name:</span>
+<span id="cb18-56"><a href=""></a>                    <span class="co"># Inicializar biases con ceros</span></span>
+<span id="cb18-57"><a href=""></a>                    nn.init.zeros_(param)</span>
+<span id="cb18-58"><a href=""></a></span>
+<span id="cb18-59"><a href=""></a>    <span class="kw">def</span> forward(<span class="va">self</span>, x: torch.Tensor) <span class="op">-&gt;</span> torch.Tensor:</span>
+<span id="cb18-60"><a href=""></a>        <span class="co"># Embedding and spatial dropout</span></span>
+<span id="cb18-61"><a href=""></a></span>
+<span id="cb18-62"><a href=""></a>        x <span class="op">=</span> x.to(<span class="va">self</span>.embedding.weight.device)</span>
+<span id="cb18-63"><a href=""></a></span>
+<span id="cb18-64"><a href=""></a>        x <span class="op">=</span> <span class="va">self</span>.embedding(x)</span>
+<span id="cb18-65"><a href=""></a></span>
+<span id="cb18-66"><a href=""></a>        <span class="cf">if</span> <span class="bu">len</span>(x.shape) <span class="op">==</span> <span class="dv">2</span>:</span>
+<span id="cb18-67"><a href=""></a>            x <span class="op">=</span> x.unsqueeze(<span class="dv">0</span>)  <span class="co"># Add batch dimension</span></span>
+<span id="cb18-68"><a href=""></a></span>
+<span id="cb18-69"><a href=""></a>        x <span class="op">=</span> x.permute(<span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">1</span>)</span>
+<span id="cb18-70"><a href=""></a>        x <span class="op">=</span> <span class="va">self</span>.spatial_dropout(x)</span>
+<span id="cb18-71"><a href=""></a>        x <span class="op">=</span> x.permute(<span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">1</span>)</span>
+<span id="cb18-72"><a href=""></a></span>
+<span id="cb18-73"><a href=""></a>        <span class="co"># GRU layer</span></span>
+<span id="cb18-74"><a href=""></a>        gru_out, _ <span class="op">=</span> <span class="va">self</span>.gru(x)</span>
+<span id="cb18-75"><a href=""></a></span>
+<span id="cb18-76"><a href=""></a>        <span class="co"># Pooling</span></span>
+<span id="cb18-77"><a href=""></a>        max_pool <span class="op">=</span> torch.<span class="bu">max</span>(gru_out, dim<span class="op">=</span><span class="dv">1</span>)[<span class="dv">0</span>]</span>
+<span id="cb18-78"><a href=""></a>        avg_pool <span class="op">=</span> torch.mean(gru_out, dim<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb18-79"><a href=""></a></span>
+<span id="cb18-80"><a href=""></a>        <span class="co"># Concatenate pooling outputs</span></span>
+<span id="cb18-81"><a href=""></a>        concatenated <span class="op">=</span> torch.cat((max_pool, avg_pool), dim<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb18-82"><a href=""></a></span>
+<span id="cb18-83"><a href=""></a>        <span class="co"># Dense layers with batch normalization</span></span>
+<span id="cb18-84"><a href=""></a>        x <span class="op">=</span> <span class="va">self</span>.dense1(concatenated)</span>
+<span id="cb18-85"><a href=""></a>        x <span class="op">=</span> <span class="va">self</span>.batch_norm1(x)</span>
+<span id="cb18-86"><a href=""></a>        x <span class="op">=</span> <span class="va">self</span>.relu(x)</span>
+<span id="cb18-87"><a href=""></a>        x <span class="op">=</span> <span class="va">self</span>.dropout(x)</span>
+<span id="cb18-88"><a href=""></a>        x <span class="op">=</span> <span class="va">self</span>.dense2(x)</span>
+<span id="cb18-89"><a href=""></a></span>
+<span id="cb18-90"><a href=""></a>        <span class="cf">return</span> x</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
 </section>
 <section id="para-profundizar" class="slide level2">
 <h2>Para profundizar</h2>
@@ -1008,19 +1089,19 @@ def forward(self, x: torch.Tensor) -&gt; torch.Tensor:
 </div></div>
 
   <script>window.backupDefine = window.define; window.define = undefined;</script>
-  <script src="clase-dl-2_files/libs/revealjs/dist/reveal.js"></script>
+  <script src="index_files/libs/revealjs/dist/reveal.js"></script>
   <!-- reveal.js plugins -->
-  <script src="clase-dl-2_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.js"></script>
-  <script src="clase-dl-2_files/libs/revealjs/plugin/pdf-export/pdfexport.js"></script>
-  <script src="clase-dl-2_files/libs/revealjs/plugin/reveal-menu/menu.js"></script>
-  <script src="clase-dl-2_files/libs/revealjs/plugin/reveal-menu/quarto-menu.js"></script>
-  <script src="clase-dl-2_files/libs/revealjs/plugin/quarto-support/support.js"></script>
+  <script src="index_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.js"></script>
+  <script src="index_files/libs/revealjs/plugin/pdf-export/pdfexport.js"></script>
+  <script src="index_files/libs/revealjs/plugin/reveal-menu/menu.js"></script>
+  <script src="index_files/libs/revealjs/plugin/reveal-menu/quarto-menu.js"></script>
+  <script src="index_files/libs/revealjs/plugin/quarto-support/support.js"></script>
   
 
-  <script src="clase-dl-2_files/libs/revealjs/plugin/notes/notes.js"></script>
-  <script src="clase-dl-2_files/libs/revealjs/plugin/search/search.js"></script>
-  <script src="clase-dl-2_files/libs/revealjs/plugin/zoom/zoom.js"></script>
-  <script src="clase-dl-2_files/libs/revealjs/plugin/math/math.js"></script>
+  <script src="index_files/libs/revealjs/plugin/notes/notes.js"></script>
+  <script src="index_files/libs/revealjs/plugin/search/search.js"></script>
+  <script src="index_files/libs/revealjs/plugin/zoom/zoom.js"></script>
+  <script src="index_files/libs/revealjs/plugin/math/math.js"></script>
   <script>window.define = window.backupDefine; window.backupDefine = undefined;</script>
 
   <script>

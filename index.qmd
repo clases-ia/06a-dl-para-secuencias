@@ -58,13 +58,36 @@ AZUL, NARANJA, VERDE, ROJO = "#1381B0", "#FF961C", "#2CA02C", "#D62728"
 ## Temario de hoy
 
 ::: {.medium-par .incremental}
-El objetivo de esta clase es construir una **intuición sólida sobre redes neuronales**, desde la neurona individual hasta arquitecturas para secuencias.
+El objetivo de esta clase es construir una **intuición sólida sobre redes neuronales para secuencias**, desde las redes recurrentes hasta LSTM y GRU.
 
-
+0. Recapitulando clase anterior
 1. Embeddings
 2. RNN
 3. LSTM/GRU
 :::
+
+
+## Recapitulando clase anterior
+
+Refrescando un poco antes de continuar, en la clase anterior vimos que
+
+::: {.incremental .medium-par}
+
+- Las redes neuronales están constituidas de neuronas que se agrupan en capas intermedias o escondidas
+que llevan a una capa de salida final, que tiene nuestra predicción.
+- La neurona es sencillamente una regresión lineal, a la que después se le aplica una transformación
+no lineal. 
+    - Para las redes clásicas usamos ReLu. Si usáramos sigmoide sería equivalente a una regresión logística. También existe `tanh`.
+- La red neuronal sencillamente combina muchas de estas neuronas que permiten ir generando representaciones más complejas del fenómeno a predecir.
+    - Veíamos que el número de neuronas en una capa afecta el número de combinaciones que utilizaremos para la siguiente capa (puede aprender características en paralelo) y el número de capas nos permite ir complejizando la capacidad de representar el fenómeno (recordar ejemplo "origami") -> componemos operaciones simples para generar unas más complejas.
+- Para que la red aprenda estas representaciones, calculamos la pérdida y luego aplicamos recurrentemente el algoritmo
+de _backpropagation_ que nos dice hacia dónde hay que mover cada peso para que la pérdida disminuya (calculamos la pendiente del gradiente) y determinamos _cuánto_ mover los pesos con la tasa de aprendizaje o _learning_rate_.
+    
+
+
+:::
+
+
 
 
 # Arquitecturas para secuencias
@@ -78,14 +101,18 @@ El objetivo de esta clase es construir una **intuición sólida sobre redes neur
 :::
 
 ::: {.fragment .concepto-box}
-**Idea**: procesar el texto **token por token**, manteniendo un **estado interno** que acumule información de lo visto hasta ahora.
+**Idea principal de las redes recurrentes**: procesar el texto **token por token**, manteniendo un **estado interno** que acumule información de lo visto hasta ahora.
+:::
+
+::: fragment
+Pero, antes de verlas, tenemos que ver primero los _embeddings_
 :::
 
 ## ¿Qué es un *embedding*?
 
 ::: {.incremental .medium-par}
 
--   Cuando queremos armar un clasificador, en la práctica, una red neuronal aprende, capa a capa, a **transformar** los datos hasta llegar a una representación de los datos donde separar las clases es lo  más sencillo posible (son **linealmente separables**).
+-   Cuando queremos armar un clasificador, una red neuronal aprende, capa a capa, a **transformar** los datos hasta llegar a una representación de los datos donde separar las clases es lo  más sencillo posible (son **linealmente separables**).
 
 -   La **última capa oculta** entrega justamente esa representación: la capa de salida es apenas un **clasificador lineal** aplicado sobre ella.
 :::
@@ -168,6 +195,18 @@ print(frase, "->", ids)
 Estos IDs son **exactamente** lo que entra a `nn.Embedding`. En la práctica se añade un token `<unk>` para palabras fuera del vocabulario y `<pad>` (ID 0) para igualar el largo de las secuencias.
 :::
 
+::: {.callout-important .small-callout .fragment}
+
+En esta clase no lo vemos en detalle, pero es importante que para cada _chunk_, los datos que entran deben ser
+_rectangulares_, es decir cada fila tiene el mismo número de columnas. Esto se traduce en que si el corpus también
+tuviera una glosa "el gato", tenemos que agregarle un token de padding para que llegue a los 3 elementos como el 
+resto de secuencias -> quedaría en [3, 4, 0]
+
+
+:::
+
+
+
 ## Embeddings de token
 
 ##### Del one-hot a vectores densos
@@ -178,7 +217,7 @@ Estos IDs son **exactamente** lo que entra a `nn.Embedding`. En la práctica se 
 ::: column
 
 ::: {.incremental .small-par}
--   Como hemos hablado, representar cada palabra como un vector one-hot de tamaño *vocab* es ineficiente y pierde relaciones entre palabras.
+-   Como hemos hablado, representar cada palabra como un vector one-hot (chorizo gigante de _unos_ y _ceros_) de tamaño *vocab* es ineficiente y pierde relaciones entre palabras.
 
 -   Los **embeddings** son vectores densos de baja dimensión (50–300) que se aprenden junto con la red.
 
@@ -218,8 +257,17 @@ plt.tight_layout(); plt.show()
 
 ## Ojo
 
-El gráfico es una proyección 2D (t-SNE / UMAP) de los embeddings, que son vectores de 50–300 dimensiones. La red **aprende** esta geometría sola, sin que le digamos qué palabras se parecen.
+El gráfico es una proyección 2D (t-SNE / UMAP) de los embeddings, que, como decíamos, son vectores de 50–300 dimensiones. La red **aprende** esta geometría sola, sin que le digamos qué palabras se parecen.
 :::
+
+
+::: notes
+
+Mencionar que esto ocurre naturalmente y vemos que, por ejemplo, nos permite fácilmente separar animales de títulos
+o de días.
+
+:::
+
 
 ## Embeddings de token en PyTorch
 
@@ -266,6 +314,14 @@ Esto da **un vector por token**. El embedding del **input completo** (toda la se
 ::: {.fragment .small-par}
 Cada **lámina** es una secuencia del batch; cada **fila** es un token, y a lo largo de la profundidad viven sus **64** dimensiones de embedding. Esa es la forma `(batch, seq_len, embed_dim)` que recibirá la RNN.
 :::
+
+::: {.fragment .small-par}
+
+Así, en la media que la entrenemos, va a ir aprendiendo representaciones vectoriales de cada token como
+en el gráfico hace un par de diapos.
+
+:::
+
 
 ::: {.fragment .small-par}
 También se pueden usar embeddings **pre-entrenados** (word2vec, GloVe, fastText) y congelarlos o afinarlos durante el entrenamiento.
@@ -331,7 +387,7 @@ class RNN(nn.Module):
         for t in range(x.size(1)):
             h = self.cell(x[:, t], h)
             outputs.append(h)
-        return torch.stack(outputs, dim=1), h          # (B, T, H), (B, H)  — (lote, tiempo, oculto)
+        return torch.stack(outputs, dim=1), h          # (B, T, H), (B, H)  — (batch, tiempo, oculto)
 
 torch.manual_seed(0)
 
@@ -355,14 +411,14 @@ print("x shape:", x.shape)                             # (4, 3, 8) == (B, T, dim
 rnn = RNN(in_dim=8, hidden_dim=16)
 states, h_final = rnn(x)
 
-print("states shape:", states.shape)                   # (4, 3, 16) — (lote, tiempo, oculto)
-print("h_final shape:", h_final.shape)                  # (4, 16) — (lote, oculto)
+print("states shape:", states.shape)                   # (4, 3, 16) — (batch, tiempo, oculto)
+print("h_final shape:", h_final.shape)                  # (4, 16) — (batch, oculto)
 print("h_final == states[:, -1]:", torch.allclose(h_final, states[:, -1]))
 
 # ---- cabeza many-to-one: clasificar desde el estado final ----
 classifier = nn.Linear(16, 2)
 logits = classifier(h_final)
-print("logits shape:", logits.shape)                   # (4, 2) — (lote, clases)
+print("logits shape:", logits.shape)                   # (4, 2) — (batch, clases)
 loss = F.cross_entropy(logits, labels)
 print("initial loss:", round(loss.item(), 4))
 print("initial preds:", logits.argmax(-1).tolist(), "labels:", labels.tolist())
@@ -387,7 +443,7 @@ print("final preds:", final_preds, "labels:", labels.tolist())
 ::: column
 
 ::: {.fragment .small-par}
-Para clasificación de una secuencia completa (p. ej., qué personaje la dijo), se suele usar **el último estado oculto** como representación de toda la frase y pasarlo a una capa lineal de salida. Ese estado es el **embedding del input completo** que mencionamos antes: la última capa oculta sobre la que opera el clasificador lineal.
+Para clasificación de una secuencia completa (por ej., qué personaje la dijo), se suele usar **el último estado oculto** como representación de toda la frase y pasarlo a una capa lineal de salida. Ese estado es el **embedding de la secuencia completo** que mencionamos antes: la última capa oculta sobre la que opera el clasificador lineal.
 :::
 
 :::
@@ -403,7 +459,9 @@ Para clasificación de una secuencia completa (p. ej., qué personaje la dijo), 
 :::
 
 ::: {.fragment .concepto-box}
-Ejemplo clásico: **NER** (reconocimiento de entidades nombradas). A cada palabra de la frase se le asigna una etiqueta: `PER`, `LOC`, `ORG`, `O` (ninguna entidad).
+Ejemplo clásico: **NER** (reconocimiento de entidades nombradas). A cada palabra de la frase se le asigna una etiqueta:
+
+`PER`, `LOC`, `ORG`, `O` (ninguna entidad).
 
 *"Hola, soy **Lisa** *y vivo en* **Springfield**"* → `O O PER O O O LOC`
 :::
@@ -438,11 +496,20 @@ La diferencia con el clasificador de antes está en **qué se le pasa a la capa 
 La misma idea (una salida por paso, en vez de una sola al final) también aplica a **POS tagging** y a modelos de lenguaje que predicen el siguiente token.
 :::
 
+::: notes
+
+Mencionar que entrega logits para cada token de la frase, que luego podemos transformar en probabilidades.
+
+
+:::
+
+
+
 ## RNN bidireccionales
 
 ::: {.incremental .medium-par}
 -   La RNN que vimos lee la frase **de izquierda a derecha**: al etiquetar una palabra solo conoce el **contexto previo**.
--   Pero para NER el contexto **posterior** también ayuda: en *"Me llamo **Homero Simpson**"* la palabra que viene después (*"Simpson"*) y las anteriores ayudan a decidir si es apellido o un nombre.
+-   Pero para NER el contexto **posterior** también ayuda: en *"Me llamo **Ryan** González"* la palabra que viene después (*"González"*) y las anteriores ayudan a decidir si es apellido o un nombre.
 -   Una **RNN bidireccional** corre **dos** RNN: una hacia adelante (→) y otra hacia atrás (←), y **concatena** ambos estados en cada posición.
 -   Así, la etiqueta de cada token se decide mirando **toda la frase**, no solo lo que vino antes.
 :::
@@ -451,12 +518,16 @@ La misma idea (una salida por paso, en vez de una sola al final) también aplica
 En PyTorch es un solo parámetro: `nn.RNN(..., bidirectional=True)`. El estado oculto de salida pasa a tener tamaño `2 * hidden` (un tramo por dirección), así que la capa lineal final debe ajustarse a ese tamaño.
 :::
 
+::: fragment
+
 ```{python}
 #| echo: true
 rnn_bi = nn.RNN(input_size=32, hidden_size=64, batch_first=True, bidirectional=True)
 out, _ = rnn_bi(torch.randn(4, 6, 32))
 print("out:", out.shape, "(batch=4, seq_len=6, 2*hidden=128)")   # 64 hacia adelante + 64 hacia atrás
 ```
+:::
+
 
 ::: {.fragment .small-par}
 Ojo: solo sirve cuando se tiene la **frase completa** de antemano (etiquetado, clasificación). Para generar texto token a token **no** se puede, porque ahí el futuro aún no existe.
@@ -521,7 +592,7 @@ Esto motivó el desarrollo de arquitecturas con **gates**, capaces de transporta
 
 ::: {.callout-note .small-callout .fragment}
 
-## ¿Por qué "puertas" ?
+## ¿Por qué "(com)puertas" ?
 
 Las capas tienen activación sigmoide (por eso $\sigma$), que es la activación de una función logística.
 Una sigmoide tiene valores entre 0 y 1 y es muy práctica en este caso, porque sirve precisamente para
@@ -653,7 +724,7 @@ Este bloque no se ejecuta en el render — solo muestra el esqueleto de un entre
 ## Un modelo en la práctica
 
 
-````{python}
+```{python}
 #| echo: true
 #| eval: false
 class CompleteTextClassifier(nn.Module):
@@ -755,7 +826,7 @@ class CompleteTextClassifier(nn.Module):
 ## Para profundizar
 
 ::: {.medium-par}
-Estos diagramas siguen el excelente post de Christopher Olah, **lectura muy recomendada** para fijar la intuición:
+Los diagramas que vimos siguen el excelente post de Christopher Olah, **lectura muy recomendada** para fijar la intuición:
 
 [*Understanding LSTM Networks* — colah.github.io](https://colah.github.io/posts/2015-08-Understanding-LSTMs/)
 :::
